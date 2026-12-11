@@ -19,7 +19,7 @@ import java.util.function.Consumer;
 
 public class ReceiptPipeline {
 
-    private static Logger LOG = LogManager.getLogger(ReceiptPipeline.class);
+    private static final Logger LOG = LogManager.getLogger(ReceiptPipeline.class);
 
     private String sourceFile;
     private String tessdataPath;
