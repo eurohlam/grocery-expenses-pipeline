@@ -9,7 +9,7 @@ import java.util.*;
 
 public class ReceiptParser {
 
-    private static Logger LOG = LogManager.getLogger(ReceiptParser.class);
+    private static final Logger LOG = LogManager.getLogger(ReceiptParser.class);
 
     private String storeName = "Undefined";
     private String originalText;
@@ -38,6 +38,15 @@ public class ReceiptParser {
     }
 
     /**
+     *   "$5 99" -> 5.99   "3 49" -> 3.49   "$559" -> 5.59   "119. 18" -> 119.18   "12.98 ." -> 12.98
+     */
+    private String normalizePrice(String line) {
+        return line.replaceFirst(
+                "\\$?\\s?(\\d{1,4})(?:\\.\\s?|\\s|(?<=\\$\\d{1,4}))(\\d{2})\\s*\\.?\\s*$",
+                " $1.$2");
+    }
+
+    /**
      * The first phase of the parsing where we remove noise symbols that can be presented as side-effects of OCR
      *
      * @return
@@ -50,7 +59,8 @@ public class ReceiptParser {
                 .filter(line -> !line.isBlank())
                 .forEach(
                         line -> {
-                            var cleanLine = line.replaceAll("[:`'=+;\"“|,()*\\[\\]^$]", "").strip();
+                            var cleanLine = normalizePrice(line);
+                            cleanLine = cleanLine.replaceAll("[:`'=+;\"“|,()*\\[\\]^$]", "").strip();
                             cleanLine = cleanLine.replaceFirst("^[~]", "").strip();
                             stringBuilder
                                     .append(cleanLine)
@@ -142,12 +152,12 @@ public class ReceiptParser {
     }
 
     public String toJson() {
-        var jsonMap = new Hashtable<>();
+        var jsonMap = new LinkedHashMap<>();
         jsonMap.put("storeName", storeName);
         var jsonItems = new ArrayList<>();
         resultMap.forEach((k, v) -> {
-            var item = new Hashtable<>();
-            item.put("item", k);
+            var item = new LinkedHashMap<>();
+            item.put("item", k.trim());
             item.put("price", v != null ? v : 0);
             jsonItems.add(item);
         });

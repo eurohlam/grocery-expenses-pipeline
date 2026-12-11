@@ -20,7 +20,7 @@ import java.io.File;
 
 public class ReceiptOCR {
 
-    private static Logger LOG = LogManager.getLogger(ReceiptOCR.class);
+    private static final Logger LOG = LogManager.getLogger(ReceiptOCR.class);
 
     public static final String DEFAULT_TESSDATA_PATH = "/opt/local/share/tessdata/";
     public static final String OUTPUT_FOLDER = "output/";
