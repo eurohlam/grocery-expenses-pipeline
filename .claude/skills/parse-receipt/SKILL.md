@@ -29,7 +29,7 @@ It prints three values. A value of `MISSING` means that prerequisite isn't insta
 | `JNA_PATH` | directory containing `libtesseract.so*` / `.dylib` | `-Djna.library.path=<JNA_PATH>` |
 | `TESSDATA` | tessdata directory containing `eng.traineddata` | `-tessdataPath <TESSDATA>` |
 
-If something is missing, call the matching skill through the Skill tool, let it finish, then run the check script again:
+If something is missing, run the matching skill, let it finish, then run the check script again:
 - `OPENCV_DIR=MISSING` → `install-opencv`
 - `JNA_PATH=MISSING` or `TESSDATA=MISSING` → `install-tesseract`
 
@@ -41,10 +41,10 @@ Shell variables don't carry over between commands, so write the detected paths i
 
 Jar: `target/grocery-expenses-pipeline-1.0-SNAPSHOT.jar`
 
-Rebuild if the jar is missing, or any file under `src/main` is newer than it:
+Rebuild if the jar is missing, or `pom.xml` or any file under `src/main` is newer than it:
 
 ```bash
-find src/main -newer target/grocery-expenses-pipeline-1.0-SNAPSHOT.jar -type f | head -1
+find pom.xml src/main -newer target/grocery-expenses-pipeline-1.0-SNAPSHOT.jar -type f | head -1
 mvn -q clean package -DskipTests
 ```
 
@@ -72,7 +72,7 @@ If the run still fails with `UnsatisfiedLinkError` or another native library loa
 
 ### Folder of receipts
 
-If the argument is a directory, process every image in it (`*.jpg`, `*.jpeg`, `*.png`, case-insensitive). If it has subfolders, treat each subfolder name as the `storeName` for the images inside it (the `<folder>/<storeName>/<images>` layout that `run_pipeline.sh` uses). Run the jar once per image, as above. Run the prerequisite check once, not once per image. Don't use `run_pipeline.sh` directly, because its paths are hardcoded for macOS.
+If the argument is a directory, process every image in it (`*.jpg`, `*.jpeg`, `*.png`, case-insensitive). If it has subfolders, treat each subfolder name as the `storeName` for the images inside it (the `<folder>/<storeName>/<images>` layout that `run_pipeline.sh` uses). Run the jar once per image, as above, but `tee` each run to its own log (for example `/tmp/parse-receipt-<storeName>-<image name>.log`) so later runs don't overwrite earlier results. Run the prerequisite check once, not once per image. Don't use `run_pipeline.sh` directly: its library paths are hardcoded for one MacPorts install, and it always posts to `http://localhost:7080/api/receipt/`.
 
 ## 4. Extract the result
 
@@ -81,14 +81,25 @@ If the argument is a directory, process every image in it (`*.jpg`, `*.jpeg`, `*
 - **Items:** between the lines `===> Parsing and converting started` and `<=== Parsing and converting finished`, each log line has the form `   <item> = <price>`. A price of `null` means the parser found no price for that line.
 - **JSON (if an endpoint was used):** the line `Sending json {...} to REST-service` contains the exact JSON payload: `{"storeName": ..., "items": [{"item": ..., "price": ...}]}`.
 - **Raw OCR text:** after `===> OCR result:`. Useful for explaining missing or garbled items.
+- **Merged lines:** the `Found multiline:` lines show which OCR lines the parser joined. A real item joined onto a header line (for example `Tax Invoice ... GST No. ... <item> <price>`) is dropped from the parsed items.
+
+Known parser limitations to check for:
+- The SUBTOTAL/TOTAL/BALANCE line is often returned as an item, sometimes merged with the item above it (for example `#Rainbow Youth 0.2 20 SUBTOTAL = 139.00`). It isn't an expense.
+- Some item lines that have a valid price in the OCR text are missing from the parsed items. Compare the item lines in the raw OCR text with the parsed list to find them.
 
 ## 5. Report to the user
 
 For each receipt, show:
 1. File name and store name.
 2. A markdown table with the columns Item | Price.
-3. The sum of all parsed prices. If the receipt has a TOTAL/BALANCE line, compare the two and point out any mismatch.
-4. Items with no price, or obvious OCR noise (random symbols, broken words). List these separately as "needs review". Don't silently fix them.
+3. The sum of the parsed item prices, excluding any SUBTOTAL/TOTAL/BALANCE entry. Compare it with the receipt total (from that entry or the raw OCR text) and point out any mismatch.
+4. List these separately as "needs review". Don't silently fix them:
+   - items with no price,
+   - item lines from the OCR text that are missing from the parsed list, with their OCR price,
+   - the total line if it was parsed as an item,
+   - prices that look wrong (for example a single item far more expensive than similar ones),
+   - obvious OCR noise in names (random symbols, broken words).
+5. If the sum doesn't match the total, look at the receipt image itself to find the misread or missing lines. Report what the image shows next to the parser's values, and keep the parser output unchanged.
 
 For several receipts, finish with a summary table: store | receipt count | total.
 
@@ -99,4 +110,5 @@ Mention whether the result was sent to the REST endpoint and what the response s
 - `No input file provided`: the `-file` argument is missing.
 - `Illegal name of argument`: an unknown flag was passed. Valid flags are `-file`, `-storeName`, `-restEndpoint`, `-tessdataPath`, `-debugImages`.
 - Empty or garbled OCR output: rerun with `-debugImages` and look at the dumped stage images to find which preprocessing stage degraded the image.
+- `WARNING: ... sun.misc.Unsafe` / `restricted method in java.lang.System` and `SLF4J(W): No SLF4J providers`: harmless on newer JDKs. Ignore them.
 - `Failed to communicate with REST-service`: the endpoint is unreachable. The parsing result is still valid, so report it anyway.
