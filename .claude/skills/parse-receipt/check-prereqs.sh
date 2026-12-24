@@ -8,7 +8,7 @@
 
 find_lib_dir() {  # $1 = file name glob; prints the dir of the first match
   local d f
-  for d in "$HOME/.local/lib/opencv-4.9.0" /usr/local/lib /usr/local/lib64 \
+  for d in /opt/local/libexec/opencv4/java/jni "$HOME/.local/lib/opencv-4.9.0" /usr/local/lib /usr/local/lib64 \
            /usr/lib/x86_64-linux-gnu /usr/lib/aarch64-linux-gnu /usr/lib64 /usr/lib \
            /usr/lib/jni /opt/homebrew/lib /opt/local/lib; do
     f=$(ls "$d"/$1 2>/dev/null | head -1)
