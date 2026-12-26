@@ -164,4 +164,17 @@ public class ReceiptParser {
         jsonMap.put("items", jsonItems);
         return JSONObject.toJSONString(jsonMap);
     }
+
+    // print result to console in better format for human reading
+    // can be used for debugging purposes
+    public ReceiptParser printResult() {
+        System.out.println("--------------------------------");
+        System.out.println("Store Name: " + storeName);
+        System.out.println("Items: ");
+        resultMap.forEach((k, v) -> {
+            System.out.println("  " + k + " = " + v);
+        });
+        System.out.println("--------------------------------");
+        return this;
+    }
 }

@@ -89,10 +89,11 @@ public class MainCLI {
                 .withTessdataPath(arguments.get(CLIArgument.TESSDATA_PATH))
                 .ocr(o -> ocr.value = o
                         .withStageDump(arguments.containsKey(CLIArgument.DEBUG_IMAGES))
+                        .upscale(1000)
                         .grayscale()
-                        .blur()
+                        //.blur()
+                        //.adaptiveThreshold() // commented out blur() and adaptiveThreshold() as they are not working well with the OCR engine
                         .deskew()
-                        .adaptiveThreshold()
                         .ocr()
                         .getOcrAsString())
                 .parse(parser ->
