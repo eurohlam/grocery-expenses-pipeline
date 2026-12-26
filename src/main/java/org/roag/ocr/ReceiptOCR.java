@@ -178,7 +178,6 @@ public class ReceiptOCR {
      */
     public ReceiptOCR deskew() {
         LOG.info("===> Deskew started");
-        grayscale();
         // Binarise (inverted) so text becomes the set of foreground points to measure.
         Mat bin = new Mat();
         Imgproc.threshold(image, bin, 0, 255, Imgproc.THRESH_BINARY_INV | Imgproc.THRESH_OTSU);
@@ -225,7 +224,6 @@ public class ReceiptOCR {
      */
     public ReceiptOCR adaptiveThreshold() {
         LOG.info("===> Adaptive threshold started");
-        grayscale();
         Mat dst = new Mat();
         Imgproc.adaptiveThreshold(image, dst, 255,
                 Imgproc.ADAPTIVE_THRESH_GAUSSIAN_C, Imgproc.THRESH_BINARY, 31, 15);
@@ -239,7 +237,6 @@ public class ReceiptOCR {
     // on photographed receipts because lighting is uneven.
     public ReceiptOCR threshold(int threshold) {
         LOG.info("===> Threshold processing started");
-        grayscale();
         Mat dstMat = new Mat();
         Imgproc.threshold(image, dstMat, threshold, 255, Imgproc.THRESH_OTSU);
         image = dstMat;
