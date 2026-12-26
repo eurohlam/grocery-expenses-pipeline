@@ -11,15 +11,26 @@
     <properties>
         <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <log4j.version>2.25.5</log4j.version>
+        <log4j.version>2.26.1</log4j.version>
     </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <!-- tess4j, lept4j and pdfbox-tools each pull commons-io transitively -->
+            <dependency>
+                <groupId>commons-io</groupId>
+                <artifactId>commons-io</artifactId>
+                <version>2.22.0</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <dependencies>
         <!-- Tesseract OCR -->
         <dependency>
             <groupId>net.sourceforge.tess4j</groupId>
             <artifactId>tess4j</artifactId>
-            <version>5.12.0</version>
+            <version>5.23.0</version>
             <exclusions>
                 <exclusion>
                     <groupId>commons-logging</groupId>
@@ -37,7 +48,7 @@
         <dependency>
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-lang3</artifactId>
-            <version>3.18.0</version>
+            <version>3.22.0</version>
             <exclusions>
                 <exclusion>
                     <groupId>commons-logging</groupId>
